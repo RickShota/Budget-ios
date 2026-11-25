@@ -66,7 +66,7 @@ struct SettingsView: View {
             } header: {
                 Text("iCloud")
             } footer: {
-                Text("数据通过 iCloud 在你的 iPhone、iPad 和 Mac 之间自动同步与备份，无需自建服务器。多台设备使用同一 Apple 账户登录即可；冲突时以更新时间较新的版本为准。")
+                Text("数据通过 iCloud 在你的 iPhone 和 iPad 之间自动同步与备份，无需自建服务器。多台设备使用同一 Apple 账户登录即可；冲突时以更新时间较新的版本为准。")
             }
 
             Section {
@@ -143,7 +143,6 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .appFormStyle()
         .readableWidth(760)
         .navigationTitle("设置")
         .sheet(isPresented: $showNewRule) {

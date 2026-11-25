@@ -72,7 +72,6 @@ struct RuleEditorSheet: View {
                     }
                 }
             }
-            .appFormStyle()
             .dismissKeyboardOnScroll()
             .navigationTitle(existing == nil ? "新增固定收支模板" : "编辑模板")
             .inlineNavigationTitle()
@@ -99,7 +98,6 @@ struct RuleEditorSheet: View {
             }
         }
         .adaptiveSheet()
-        .macSheetSize()
         .alertMessage($formAlert)
     }
 

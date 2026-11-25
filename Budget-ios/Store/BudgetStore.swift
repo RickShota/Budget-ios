@@ -28,16 +28,6 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
         case .settings: "gearshape.fill"
         }
     }
-
-    /// macOS 侧边栏使用描边图标，视觉更轻
-    var sidebarSymbol: String {
-        switch self {
-        case .home: "house"
-        case .add: "plus.circle"
-        case .periods: "calendar"
-        case .settings: "gearshape"
-        }
-    }
 }
 
 // MARK: - 同步状态

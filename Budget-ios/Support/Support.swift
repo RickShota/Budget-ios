@@ -6,150 +6,70 @@ import UniformTypeIdentifiers
 extension Color {
     /// 页面分组背景
     static var appGroupedBackground: Color {
-        #if os(iOS)
         Color(uiColor: .systemGroupedBackground)
-        #else
-        Color(nsColor: .windowBackgroundColor)
-        #endif
     }
 
     /// 卡片背景
     static var appCardBackground: Color {
-        #if os(iOS)
         Color(uiColor: .secondarySystemGroupedBackground)
-        #else
-        Color(nsColor: .controlBackgroundColor)
-        #endif
     }
 
     /// 填充色（分类胶囊、输入框底）
     static var appFill: Color {
-        #if os(iOS)
         Color(uiColor: .systemFill)
-        #else
-        Color.primary.opacity(0.07)
-        #endif
     }
 
     /// 与 primary 互为反色的背景（用于 Toast）
     static var appSystemBackground: Color {
-        #if os(iOS)
         Color(uiColor: .systemBackground)
-        #else
-        Color(nsColor: .windowBackgroundColor)
-        #endif
     }
 }
 
 // MARK: - 跨平台修饰符
 
 extension View {
-    @ViewBuilder
     func inlineNavigationTitle() -> some View {
-        #if os(iOS)
         navigationBarTitleDisplayMode(.inline)
-        #else
-        self
-        #endif
     }
 
-    @ViewBuilder
     func appListStyle() -> some View {
-        #if os(iOS)
         listStyle(.insetGrouped)
-        #else
-        listStyle(.inset)
-        #endif
     }
 
-    @ViewBuilder
-    func appFormStyle() -> some View {
-        #if os(macOS)
-        formStyle(.grouped)
-        #else
-        self
-        #endif
-    }
-
-    @ViewBuilder
     func decimalPadKeyboard() -> some View {
-        #if os(iOS)
         keyboardType(.decimalPad)
-        #else
-        self
-        #endif
     }
 
-    @ViewBuilder
     func numbersKeyboard() -> some View {
-        #if os(iOS)
         keyboardType(.numbersAndPunctuation)
-        #else
-        self
-        #endif
     }
 
-    @ViewBuilder
     func dismissKeyboardOnScroll() -> some View {
-        #if os(iOS)
         scrollDismissesKeyboard(.immediately)
-        #else
-        self
-        #endif
     }
 
-    /// iOS 用 detents 控制 sheet 高度，macOS 保持系统默认
-    @ViewBuilder
+    /// 用 detents 控制 sheet 高度
     func largeSheet() -> some View {
-        #if os(iOS)
         presentationDetents([.large])
             .presentationDragIndicator(.visible)
-        #else
-        self
-        #endif
     }
 
-    @ViewBuilder
     func adaptiveSheet() -> some View {
-        #if os(iOS)
         presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
-        #else
-        self
-        #endif
     }
 
-    /// macOS 弹窗给一个合适的初始尺寸
-    @ViewBuilder
-    func macSheetSize() -> some View {
-        #if os(macOS)
-        frame(minWidth: 520, idealWidth: 560, minHeight: 520, idealHeight: 600)
-        #else
-        self
-        #endif
-    }
-
-    /// 列表内透明行背景（macOS 无 listRowBackground）
-    @ViewBuilder
+    /// 列表内透明行背景
     func clearListRowBackground() -> some View {
-        #if os(iOS)
         listRowBackground(Color.clear)
-        #else
-        self
-        #endif
     }
 
-    /// iOS 上压缩列表分段间距（macOS 不提供该 API）
-    @ViewBuilder
+    /// 压缩列表分段间距
     func compactListSectionSpacing() -> some View {
-        #if os(iOS)
         listSectionSpacing(.compact)
-        #else
-        self
-        #endif
     }
 
-    /// 居中并限制内容宽度，适配 iPad 与 Mac 的大窗口
+    /// 居中并限制内容宽度，适配 iPad 大屏
     func readableWidth(_ width: CGFloat = 640) -> some View {
         frame(maxWidth: width, alignment: .leading)
             .frame(maxWidth: .infinity)

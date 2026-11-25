@@ -5,13 +5,13 @@
 <h1 align="center">预算管家</h1>
 
 <p align="center">
-  用 SwiftUI 写的「账期制」预算管理 App，iPhone · iPad · Mac 通用
+  用 SwiftUI 写的「账期制」预算管理 App，iPhone · iPad 通用
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Swift-5.0-F05138?logo=swift&logoColor=white" alt="Swift 5">
   <img src="https://img.shields.io/badge/SwiftUI-native-0A84FF?logo=swift&logoColor=white" alt="SwiftUI">
-  <img src="https://img.shields.io/badge/Platform-iPhone%20%C2%B7%20iPad%20%C2%B7%20Mac-lightgrey?logo=apple&logoColor=white" alt="iPhone / iPad / Mac">
+  <img src="https://img.shields.io/badge/Platform-iPhone%20%C2%B7%20iPad-lightgrey?logo=apple&logoColor=white" alt="iPhone / iPad">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="Apache 2.0"></a>
 </p>
 
@@ -38,9 +38,9 @@
 - **固定收支模板**：工资、房租、月供填一次，之后可一键生成后续账期，或在编辑账期时自动带入。
 - **10 秒记一笔**：支出 / 收入、分类、备注、日期，键盘一收就能保存。
 - **分类统计**：扇形图按金额占比展示本期的钱花在哪里，配色图例一目了然。
-- **iCloud 同步与备份**：同一 Apple 账户下的 iPhone、iPad、Mac 自动同步；本机优先，冲突时以更新时间较新的版本为准。
+- **iCloud 同步与备份**：同一 Apple 账户下的 iPhone 和 iPad 自动同步；本机优先，冲突时以更新时间较新的版本为准。
 - **JSON 导入 / 导出**：随时备份、迁移，也能直接导入旧版 H5 的数据。
-- **原生多端体验**：动态字体、深色模式、iPad 与 Mac 的自适应布局，Mac 上还支持菜单与快捷键。
+- **原生 iPhone / iPad 体验**：动态字体、深色模式与 iPad 自适应布局。
 
 ## 技术栈
 
@@ -75,11 +75,11 @@ Budget-ios/                    # 仓库根目录
 
 ## 快速开始
 
-**环境要求**：Xcode 27.2+，iOS 27.2+ / macOS 27.2+，无需安装任何依赖。
+**环境要求**：Xcode 27.2+，iOS 27.2+，无需安装任何依赖。
 
 1. 克隆仓库，用 Xcode 打开 `Budget-ios.xcodeproj`。
 2. 在 target 的 **Signing & Capabilities** 中选择你的 Team（免费 Apple ID 也可以）。
-3. 选择 iPhone / iPad / My Mac，按 ⌘R 运行。
+3. 选择 iPhone / iPad 模拟器或真机，按 ⌘R 运行。
 
 命令行构建（模拟器，无需签名）：
 
@@ -116,7 +116,7 @@ xcodebuild -project Budget-ios.xcodeproj -scheme Budget-ios \
 
 ## 参与贡献
 
-欢迎 Issue 和 PR。提交前请确认 iOS 与 macOS 两个目标都能编译通过。
+欢迎 Issue 和 PR。提交前请确认 iOS 目标能在模拟器上编译通过。
 
 ## 许可证
 

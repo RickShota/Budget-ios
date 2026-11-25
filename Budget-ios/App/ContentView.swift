@@ -4,29 +4,9 @@ struct ContentView: View {
     @Environment(BudgetStore.self) private var store
 
     var body: some View {
-        root
-            .overlay(alignment: .bottom) {
-                ToastView()
-            }
-            .environment(\.locale, Locale(identifier: "zh_CN"))
-            .task {
-                await store.syncOnLaunch()
-            }
-    }
-
-    // MARK: - 平台根视图
-
-    #if os(macOS)
-    private var root: some View { macRoot }
-    #else
-    private var root: some View { iosRoot }
-    #endif
-
-    #if os(iOS)
-    private var iosRoot: some View {
         @Bindable var store = store
 
-        return TabView(selection: $store.selectedTab) {
+        TabView(selection: $store.selectedTab) {
             Tab("概览", systemImage: "house.fill", value: AppTab.home) {
                 NavigationStack { HomeView() }
             }
@@ -41,58 +21,14 @@ struct ContentView: View {
             }
         }
         .tabBarMinimizeBehavior(.never)
-    }
-    #endif
-
-    #if os(macOS)
-    private var macRoot: some View {
-        NavigationSplitView {
-            List(selection: sidebarSelection) {
-                Section {
-                    ForEach(AppTab.allCases) { tab in
-                        Label(tab.title, systemImage: tab.sidebarSymbol)
-                            .tag(tab)
-                    }
-                }
-            }
-            .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
-            .safeAreaInset(edge: .bottom) {
-                if store.iCloudEnabled {
-                    HStack {
-                        SyncChip(state: store.syncState)
-                        Spacer()
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 10)
-                }
-            }
-        } detail: {
-            NavigationStack {
-                page(for: store.selectedTab)
-                    .frame(minWidth: 560, minHeight: 480)
-            }
+        .overlay(alignment: .bottom) {
+            ToastView()
         }
-        .navigationSplitViewStyle(.balanced)
-    }
-
-    private var sidebarSelection: Binding<AppTab?> {
-        Binding(
-            get: { store.selectedTab },
-            set: { if let tab = $0 { store.selectedTab = tab } }
-        )
-    }
-
-    @ViewBuilder
-    private func page(for tab: AppTab) -> some View {
-        switch tab {
-        case .home: HomeView()
-        case .add: AddEntryView()
-        case .periods: PeriodsView()
-        case .settings: SettingsView()
+        .environment(\.locale, Locale(identifier: "zh_CN"))
+        .task {
+            await store.syncOnLaunch()
         }
     }
-    #endif
 }
 
 // MARK: - Toast
@@ -120,11 +56,7 @@ struct ToastView: View {
     }
 
     private var bottomPadding: CGFloat {
-        #if os(iOS)
         74
-        #else
-        24
-        #endif
     }
 }
 

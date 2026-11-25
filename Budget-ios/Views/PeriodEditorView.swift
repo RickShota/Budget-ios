@@ -94,7 +94,6 @@ struct PeriodEditorSheet: View {
                     }
                 }
             }
-            .appFormStyle()
             .dismissKeyboardOnScroll()
             .navigationTitle(existing == nil ? "新建账期" : "编辑账期")
             .inlineNavigationTitle()
@@ -121,7 +120,6 @@ struct PeriodEditorSheet: View {
             }
         }
         .largeSheet()
-        .macSheetSize()
         .alertMessage($formAlert)
     }
 
@@ -264,7 +262,6 @@ struct GeneratePeriodsSheet: View {
                     }
                 }
             }
-            .appFormStyle()
             .navigationTitle("按模板生成账期")
             .inlineNavigationTitle()
             .toolbar {
@@ -279,7 +276,6 @@ struct GeneratePeriodsSheet: View {
             .onAppear(perform: primeDefaults)
         }
         .adaptiveSheet()
-        .macSheetSize()
         .alertMessage($formAlert)
     }
 
