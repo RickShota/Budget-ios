@@ -30,6 +30,22 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
     }
 }
 
+// MARK: - 分类统计范围
+
+enum CategoryScope: String, CaseIterable, Identifiable {
+    case current
+    case all
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .current: "本期"
+        case .all: "全部"
+        }
+    }
+}
+
 // MARK: - 同步状态
 
 enum SyncState: Equatable {
@@ -157,6 +173,40 @@ final class BudgetStore {
         return list.last
     }
 
+    /// 紧邻当前账期之前的账期（按开始日期排序）
+    func previousPeriod(before period: BudgetPeriod) -> BudgetPeriod? {
+        sortedPeriods.last { $0.start < period.start }
+    }
+
+    /// 是否存在更早开始的账期（新建账期时判断能否自动承接）
+    func hasPreviousPeriod(start: String, excludeId: String? = nil) -> Bool {
+        db.periods.contains { $0.start < start && $0.id != excludeId }
+    }
+
+    /// 自动承接的上期预算结余（只承接通期预算，不含存款；上期未结束时不提前结转）
+    func periodBudgetCarry(_ period: BudgetPeriod) -> Double {
+        guard period.autoCarry,
+              let prev = previousPeriod(before: period),
+              prev.end < DateX.today() else { return 0 }
+        return periodBudgetRemain(prev)
+    }
+
+    /// 手填的期初资金（存款）：自动承接时沿上一账期传递，手动时使用本账期金额
+    func periodDeposit(_ period: BudgetPeriod) -> Double {
+        guard period.autoCarry else { return period.carryOver }
+        guard let prev = previousPeriod(before: period),
+              prev.end < DateX.today() else { return 0 }
+        return periodDeposit(prev)
+    }
+
+    /// 编辑账期时预览：会承接的上一个账期及其预算结余
+    func carryPreview(beforeStart start: String, excludeId: String? = nil) -> (period: BudgetPeriod, remain: Double)? {
+        guard let prev = sortedPeriods.last(where: { $0.start < start && $0.id != excludeId }) else {
+            return nil
+        }
+        return (prev, periodBudgetRemain(prev))
+    }
+
     func periodIncome(_ period: BudgetPeriod) -> Double { period.incomeTotal }
 
     func periodFixed(_ period: BudgetPeriod) -> Double { period.fixedTotal }
@@ -168,8 +218,10 @@ final class BudgetStore {
             .reduce(0) { $0 + $1.amount }
     }
 
+    /// 本期预算（消费节奏基准）= 收入项 + 补记收入 + 上期预算结余 − 固定支出
+    /// 手填的期初资金是存量存款，不计入预算
     func periodBudget(_ period: BudgetPeriod) -> Double {
-        periodIncome(period) + periodExtraIncome(period) - periodFixed(period)
+        periodIncome(period) + periodExtraIncome(period) - periodFixed(period) + periodBudgetCarry(period)
     }
 
     func periodSpent(_ period: BudgetPeriod) -> Double {
@@ -178,8 +230,14 @@ final class BudgetStore {
             .reduce(0) { $0 + $1.amount }
     }
 
-    func periodRemain(_ period: BudgetPeriod) -> Double {
+    /// 预算剩余：本期预算还能花多少（可正可负）
+    func periodBudgetRemain(_ period: BudgetPeriod) -> Double {
         periodBudget(period) - periodSpent(period)
+    }
+
+    /// 剩余可支配（现金口径）= 期初资金（存款）+ 预算剩余
+    func periodRemain(_ period: BudgetPeriod) -> Double {
+        periodDeposit(period) + periodBudgetRemain(period)
     }
 
     struct RateInfo {
@@ -204,7 +262,7 @@ final class BudgetStore {
         let left = max(0, total - passed)
         let budget = periodBudget(period)
         let spent = periodSpent(period)
-        let remain = periodRemain(period)
+        let remain = periodBudgetRemain(period)
         let perDay = spent / Double(passed)
         let expectPerDay = budget > 0 ? budget / Double(total) : 0
         return RateInfo(
@@ -228,10 +286,11 @@ final class BudgetStore {
         var id: String { cat }
     }
 
-    /// 本期分类统计：这个账期的钱花在哪儿
-    func categoryStats(for period: BudgetPeriod) -> [CategoryStat] {
+    /// 分类统计：本期只看当前账期，全部统计所有支出（含未计入账期的记录）
+    func categoryStats(for period: BudgetPeriod, scope: CategoryScope = .current) -> [CategoryStat] {
         var sums: [String: Double] = [:]
-        for expense in db.expenses where expense.periodId == period.id && expense.type != .income {
+        for expense in db.expenses where expense.type != .income {
+            if scope == .current, expense.periodId != period.id { continue }
             let key = expense.cat.isEmpty ? "其他" : expense.cat
             sums[key, default: 0] += expense.amount
         }
@@ -411,7 +470,8 @@ final class BudgetStore {
                         start: cursor,
                         end: end,
                         incomes: rulesForPeriod(start: cursor, end: end, type: .income),
-                        fixed: rulesForPeriod(start: cursor, end: end, type: .expense)
+                        fixed: rulesForPeriod(start: cursor, end: end, type: .expense),
+                        autoCarry: true
                     )
                 )
                 created += 1

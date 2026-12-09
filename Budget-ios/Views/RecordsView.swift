@@ -39,6 +39,7 @@ struct RecordsView: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .sensoryFeedback(.selection, trigger: filter)
             }
 
             if filtered.isEmpty {
@@ -60,7 +61,7 @@ struct RecordsView: View {
                                 } label: {
                                     RecordRow(record: record)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(PressableStyle(scale: 0.99))
                                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     Button(role: .destructive) {
@@ -204,13 +205,18 @@ struct RecordRow: View {
 
     var body: some View {
         let isIncome = record.type == .income
+        let tint = isIncome ? Color.green : Categories.color(for: record.cat)
         HStack(spacing: 10) {
             Image(systemName: Categories.symbol(for: record.cat, type: record.type))
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(isIncome ? Color.green : Color.secondary)
+                .foregroundStyle(tint)
                 .frame(width: 28, height: 28)
                 .background(
-                    (isIncome ? Color.green : Color.secondary).opacity(0.12),
+                    LinearGradient(
+                        colors: [tint.opacity(0.22), tint.opacity(0.10)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
                     in: Circle()
                 )
 

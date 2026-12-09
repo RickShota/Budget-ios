@@ -25,6 +25,83 @@ extension Color {
     }
 }
 
+// MARK: - 品牌色与动效
+
+enum Brand {
+    /// 主渐变：蓝 → 靛 → 青
+    static let gradient = LinearGradient(
+        colors: [
+            Color(red: 0.22, green: 0.45, blue: 1.00),
+            Color(red: 0.40, green: 0.36, blue: 0.98),
+            Color(red: 0.16, green: 0.74, blue: 0.92),
+        ],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
+    static let accent = Color(red: 0.26, green: 0.47, blue: 1.00)
+
+    /// 卡片柔光（透明度随环境微调）
+    static func soft(_ intensity: Double = 1) -> LinearGradient {
+        LinearGradient(
+            colors: [
+                Color.blue.opacity(0.15 * intensity),
+                Color.indigo.opacity(0.08 * intensity),
+                Color.cyan.opacity(0.04 * intensity),
+            ],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    static func fillGradient(_ color: Color) -> LinearGradient {
+        LinearGradient(
+            colors: [color.opacity(0.55), color],
+            startPoint: .leading,
+            endPoint: .trailing
+        )
+    }
+}
+
+/// 按压缩放反馈
+struct PressableStyle: ButtonStyle {
+    var scale: CGFloat = 0.97
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? scale : 1)
+            .opacity(configuration.isPressed ? 0.92 : 1)
+            .animation(.spring(response: 0.28, dampingFraction: 0.72), value: configuration.isPressed)
+    }
+}
+
+/// 卡片依次入场的轻量动效
+struct StaggeredAppear: ViewModifier {
+    var index: Int = 0
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown ? 0 : 16)
+            .onAppear {
+                guard !shown else { return }
+                withAnimation(
+                    .spring(response: 0.6, dampingFraction: 0.86)
+                        .delay(Double(index) * 0.05)
+                ) {
+                    shown = true
+                }
+            }
+    }
+}
+
+extension View {
+    func staggeredAppear(_ index: Int = 0) -> some View {
+        modifier(StaggeredAppear(index: index))
+    }
+}
+
 // MARK: - 跨平台修饰符
 
 extension View {
@@ -222,6 +299,7 @@ enum Categories {
         .init(key: "餐饮", symbol: "fork.knife"),
         .init(key: "零食", symbol: "birthday.cake.fill"),
         .init(key: "网购", symbol: "bag.fill"),
+        .init(key: "话费", symbol: "iphone"),
         .init(key: "交通", symbol: "car.fill"),
         .init(key: "转账", symbol: "arrow.left.arrow.right"),
         .init(key: "医疗", symbol: "cross.case.fill"),
@@ -294,9 +372,13 @@ enum Categories {
 // MARK: - 通用小组件
 
 struct Card<Content: View>: View {
+    var highlighted = false
     let content: Content
 
-    init(@ViewBuilder content: () -> Content) {
+    @Environment(\.colorScheme) private var colorScheme
+
+    init(highlighted: Bool = false, @ViewBuilder content: () -> Content) {
+        self.highlighted = highlighted
         self.content = content()
     }
 
@@ -306,13 +388,23 @@ struct Card<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            Color.appCardBackground,
-            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-        )
+        .background {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(Color.appCardBackground)
+            if highlighted {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Brand.soft(colorScheme == .dark ? 0.75 : 1))
+            }
+        }
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(Color.primary.opacity(0.04))
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.05))
+        )
+        .shadow(
+            color: Color.black.opacity(colorScheme == .dark ? 0 : 0.05),
+            radius: 12,
+            x: 0,
+            y: 5
         )
     }
 }
@@ -323,11 +415,16 @@ struct SectionTitle: View {
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text)
-            .font(.title3.weight(.bold))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 4)
-            .padding(.top, 6)
+        HStack(spacing: 8) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .fill(Brand.gradient)
+                .frame(width: 4, height: 17)
+            Text(text)
+                .font(.title3.weight(.bold))
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, 6)
     }
 }
 
@@ -341,7 +438,15 @@ struct StatusChip: View {
             .padding(.horizontal, 9)
             .padding(.vertical, 3)
             .foregroundStyle(color)
-            .background(color.opacity(0.14), in: Capsule())
+            .background(
+                LinearGradient(
+                    colors: [color.opacity(0.20), color.opacity(0.11)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                in: Capsule()
+            )
+            .overlay(Capsule().strokeBorder(color.opacity(0.16)))
     }
 }
 
@@ -373,11 +478,20 @@ struct BarView: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.appFill)
                 Capsule()
-                    .fill(color)
+                    .fill(Brand.fillGradient(color))
                     .frame(width: max(0, min(1, value)) * proxy.size.width)
+                    .overlay(alignment: .top) {
+                        Capsule()
+                            .fill(Color.white.opacity(0.20))
+                            .frame(height: height * 0.34)
+                            .padding(.horizontal, 1.5)
+                            .padding(.top, 1)
+                            .blendMode(.plusLighter)
+                    }
             }
         }
         .frame(height: height)
+        .animation(.spring(response: 0.6, dampingFraction: 0.85), value: value)
     }
 }
 
@@ -392,7 +506,7 @@ struct RateBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.appFill)
                 Capsule()
-                    .fill(over ? Color.red : Color.accentColor)
+                    .fill(Brand.fillGradient(over ? Color.red : Color.accentColor))
                     .frame(width: max(0, min(1, spent)) * proxy.size.width)
                 RoundedRectangle(cornerRadius: 1.5)
                     .fill(Color.primary.opacity(0.55))
@@ -401,6 +515,7 @@ struct RateBar: View {
             }
         }
         .frame(height: 10)
+        .animation(.spring(response: 0.6, dampingFraction: 0.85), value: spent)
     }
 }
 
@@ -408,12 +523,20 @@ struct StatCell: View {
     let title: String
     let value: String
     var valueColor: Color = .primary
+    var symbol: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            HStack(spacing: 4) {
+                if let symbol {
+                    Image(systemName: symbol)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Brand.accent.opacity(0.8))
+                }
+                Text(title)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Text(value)
                 .font(.subheadline.weight(.bold))
                 .monospacedDigit()
@@ -427,6 +550,10 @@ struct StatCell: View {
         .background(
             Color.appGroupedBackground,
             in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.04))
         )
     }
 }

@@ -29,7 +29,7 @@ struct PeriodsView: View {
                         } label: {
                             PeriodRow(period: period)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressableStyle(scale: 0.98))
                         .contextMenu {
                             Button {
                                 editingPeriod = period
@@ -165,11 +165,15 @@ struct PeriodRow: View {
         let today = DateX.today()
         let budget = store.periodBudget(period)
         let spent = store.periodSpent(period)
-        let remain = store.periodRemain(period)
-        let ratio = budget > 0 ? spent / budget : 1
+        let cash = store.periodRemain(period)
+        let budgetRemain = store.periodBudgetRemain(period)
+        let deposit = store.periodDeposit(period)
+        let budgetCarry = store.periodBudgetCarry(period)
+        let ratio = budget > 0 ? spent / budget : (spent > 0 ? 1 : 0)
+        let barColor: Color = budgetRemain < 0 ? .red : (ratio >= 0.8 ? .orange : .accentColor)
         let status = today < period.start ? "未开始" : (today > period.end ? "已结束" : "进行中")
         let statusColor: Color = status == "进行中"
-            ? (remain < 0 ? .red : (ratio >= 0.8 ? .orange : .green))
+            ? (budgetRemain < 0 ? .red : (ratio >= 0.8 ? .orange : .green))
             : .secondary
         let percent = budget > 0 ? Int((ratio * 100).rounded()) : 0
 
@@ -196,16 +200,27 @@ struct PeriodRow: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
 
+            if budgetCarry != 0 {
+                Text(budgetCarry > 0
+                     ? "结转：上期预算结余 \(Money.string(budgetCarry))"
+                     : "结转：上期预算超支 \(Money.string(-budgetCarry))")
+                    .font(.caption)
+                    .foregroundStyle(budgetCarry < 0 ? Color.red : Color.secondary)
+            }
+
             HStack(spacing: 10) {
-                StatCell(title: "可支配", value: Money.string(budget))
+                StatCell(title: "本期预算", value: Money.string(budget))
                 StatCell(
-                    title: "剩余",
-                    value: Money.string(remain),
-                    valueColor: remain < 0 ? .red : .primary
+                    title: deposit != 0 ? "剩余（含存款）" : "剩余",
+                    value: Money.string(cash),
+                    valueColor: cash < 0 ? .red : .primary
                 )
             }
 
-            Text("已花 \(Money.string(spent))（\(percent)%）")
+            BarView(value: min(1, max(0, ratio)), color: barColor, height: 6)
+                .padding(.top, 2)
+
+            Text("已花 \(Money.string(spent))（\(percent)%）· 预算剩余 \(Money.string(budgetRemain))")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -224,4 +239,5 @@ struct PeriodRow: View {
             ? "无"
             : period.fixed.map { "\($0.label) \(Money.string($0.amount))" }.joined(separator: " · ")
     }
+
 }

@@ -165,6 +165,10 @@ struct BudgetPeriod: Codable, Identifiable, Hashable {
     var end: String
     var incomes: [LedgerItem]
     var fixed: [LedgerItem]
+    /// 手动填写的期初资金（autoCarry 为 true 时不使用）
+    var carryOver: Double
+    /// 是否自动承接上一个账期的结余
+    var autoCarry: Bool
 
     init(
         id: String = UUID().uuidString,
@@ -172,7 +176,9 @@ struct BudgetPeriod: Codable, Identifiable, Hashable {
         start: String,
         end: String,
         incomes: [LedgerItem] = [],
-        fixed: [LedgerItem] = []
+        fixed: [LedgerItem] = [],
+        carryOver: Double = 0,
+        autoCarry: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -180,10 +186,12 @@ struct BudgetPeriod: Codable, Identifiable, Hashable {
         self.end = end
         self.incomes = incomes
         self.fixed = fixed
+        self.carryOver = carryOver
+        self.autoCarry = autoCarry
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, start, end, incomes, fixed
+        case id, name, start, end, incomes, fixed, carryOver, autoCarry
     }
 
     init(from decoder: Decoder) throws {
@@ -195,6 +203,9 @@ struct BudgetPeriod: Codable, Identifiable, Hashable {
         end = container.lenientString(.end)
         incomes = ((try? container.decodeIfPresent([LedgerItem].self, forKey: .incomes)) ?? nil) ?? []
         fixed = ((try? container.decodeIfPresent([LedgerItem].self, forKey: .fixed)) ?? nil) ?? []
+        // 旧数据没有这两个字段：默认不结转，保持原有数字不变
+        carryOver = container.lenientDouble(.carryOver)
+        autoCarry = ((try? container.decodeIfPresent(Bool.self, forKey: .autoCarry)) ?? nil) ?? false
         if start.isEmpty { start = DateX.today() }
         if end.isEmpty { end = start }
         if name.isEmpty { name = "\(DateX.md(start))~\(DateX.md(end))" }

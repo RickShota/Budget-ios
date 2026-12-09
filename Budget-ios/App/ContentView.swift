@@ -39,16 +39,23 @@ struct ToastView: View {
     var body: some View {
         Group {
             if let text = store.toastText {
-                Text(text)
-                    .font(.subheadline.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .foregroundStyle(Color.appSystemBackground)
-                    .background(Color.primary, in: Capsule())
-                    .padding(.horizontal, 24)
-                    .padding(.bottom, bottomPadding)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                HStack(spacing: 8) {
+                    Image(systemName: "info.circle.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(Brand.accent)
+                        .symbolEffect(.bounce, value: text)
+                    Text(text)
+                        .font(.subheadline.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.primary)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 12)
+                .glassEffect(.regular.tint(Brand.accent.opacity(0.10)), in: Capsule())
+                .shadow(color: .black.opacity(0.14), radius: 18, y: 6)
+                .padding(.horizontal, 24)
+                .padding(.bottom, bottomPadding)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
         .animation(.snappy(duration: 0.22), value: store.toastText)
